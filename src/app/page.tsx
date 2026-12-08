@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { getContracts, getHealth } from "@/lib/api";
-import { DEFAULT_PAGE_SIZE, network } from "@/lib/config";
-import { formatNumber } from "@/lib/format";
+import { network } from "@/lib/config";
 import { Card, EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { SearchBar } from "@/components/search-bar";
 import { ContractList } from "@/components/contract-list";
@@ -19,8 +18,8 @@ export default function HomePage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const contractsQuery = useQuery({
-    queryKey: ["contracts", { limit: DEFAULT_PAGE_SIZE * 2 }],
-    queryFn: ({ signal }) => getContracts({ limit: DEFAULT_PAGE_SIZE * 2 }, signal),
+    queryKey: ["contracts"],
+    queryFn: ({ signal }) => getContracts(signal),
   });
 
   const healthQuery = useQuery({
@@ -39,7 +38,7 @@ export default function HomePage() {
       return;
     }
 
-    const list = contractsQuery.data?.data ?? [];
+    const list = contractsQuery.data ?? [];
     const numeric = /^\d+$/.test(query);
     const matches = list.filter((contract) =>
       numeric
@@ -59,7 +58,7 @@ export default function HomePage() {
     );
   }
 
-  const contracts = contractsQuery.data?.data ?? [];
+  const contracts = contractsQuery.data ?? [];
 
   return (
     <div className="space-y-8">
@@ -85,8 +84,8 @@ export default function HomePage() {
             <span className="text-amber-300">unreachable ({network.id} API)</span>
           ) : (
             <span className="text-emerald-300">
-              {String(healthQuery.data?.status ?? "ok")} · latest ledger{" "}
-              {formatNumber(healthQuery.data?.latest_ledger ?? 0)}
+              {String(healthQuery.data?.status ?? "ok")} · database{" "}
+              {String(healthQuery.data?.database ?? "unknown")}
             </span>
           )}
         </p>

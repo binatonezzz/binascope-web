@@ -81,11 +81,17 @@ function resolveNetworkId(): NetworkId {
 export const networkId: NetworkId = resolveNetworkId();
 export const network: NetworkConfig = NETWORKS[networkId];
 
-/** Base URL of the SorobanScope REST API, without a trailing slash. */
+/** Origin of the SorobanScope REST API, without a trailing slash. */
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:3001").replace(
   /\/+$/,
   "",
 );
+
+/** The API mounts every route under a global `/api` prefix. */
+export const API_PREFIX = "/api";
+
+/** Fully-qualified base URL (origin + `/api`) used for every request. */
+export const API_BASE = `${API_URL}${API_PREFIX}`;
 
 /** Default page size used for every paginated list view. */
 export const DEFAULT_PAGE_SIZE = 20;

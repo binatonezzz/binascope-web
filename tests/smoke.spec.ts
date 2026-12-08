@@ -53,21 +53,30 @@ async function mockApi(page: Page): Promise<void> {
   await page.route(API_ORIGIN, async (route) => {
     const { pathname } = new URL(route.request().url());
 
-    if (pathname === "/health") {
+    if (pathname === "/api/health") {
       return route.fulfill({
-        json: { status: "ok", db: "ok", indexer: "ok", latest_ledger: 1234 },
+        json: { status: "ok", database: "up", uptimeSeconds: 12, timestamp: "2026-01-01T00:00:00.000Z" },
       });
     }
-    if (pathname === "/contracts") {
-      return route.fulfill({ json: { data: [contract], next_cursor: null } });
+    if (pathname === "/api/contracts") {
+      return route.fulfill({ json: [contract] });
     }
-    if (pathname === `/contracts/${CONTRACT_ID}`) {
-      return route.fulfill({ json: contract });
+    if (pathname === `/api/contracts/${CONTRACT_ID}`) {
+      return route.fulfill({
+        json: {
+          ...contract,
+          stats: {
+            eventCount: 1,
+            latestLedger: 1200,
+            eventNames: [{ eventName: "increment", count: 1 }],
+          },
+        },
+      });
     }
-    if (pathname === "/events") {
-      return route.fulfill({ json: { data: [event], next_cursor: null } });
+    if (pathname === "/api/events") {
+      return route.fulfill({ json: { data: [event], nextCursor: null, hasMore: false } });
     }
-    if (pathname === `/events/${event.id}`) {
+    if (pathname === `/api/events/${event.id}`) {
       return route.fulfill({ json: event });
     }
     return route.fulfill({ status: 404, json: { error: `Unmocked route: ${pathname}` } });

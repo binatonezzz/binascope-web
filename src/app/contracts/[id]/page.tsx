@@ -21,8 +21,8 @@ export default function ContractPage() {
   });
 
   const eventsQuery = useQuery({
-    queryKey: ["events", { contract_id: contractId }],
-    queryFn: ({ signal }) => getEvents({ contract_id: contractId, limit: DEFAULT_PAGE_SIZE }, signal),
+    queryKey: ["events", { contractId }],
+    queryFn: ({ signal }) => getEvents({ contractId, limit: DEFAULT_PAGE_SIZE }, signal),
     enabled: Boolean(contractId),
     refetchInterval: EVENT_POLL_INTERVAL_MS,
   });
@@ -97,6 +97,9 @@ export default function ContractPage() {
             </Metadata>
             <Metadata label="Registered / updated ledger">
               {formatNumber(contract.registeredAtLedger)} / {formatNumber(contract.updatedAtLedger)}
+            </Metadata>
+            <Metadata label="Events indexed">
+              {contract.stats ? formatNumber(contract.stats.eventCount) : "—"}
             </Metadata>
           </dl>
         ) : (

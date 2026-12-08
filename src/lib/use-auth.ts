@@ -61,7 +61,7 @@ export function useAuth(): AuthController {
     try {
       const challenge = await authChallenge(address);
       const { signedTxXdr } = await signTransaction(challenge.transaction);
-      const session = await authVerify(signedTxXdr);
+      const session = await authVerify(address, signedTxXdr);
       window.localStorage.setItem(
         JWT_STORAGE_KEY,
         JSON.stringify({ token: session.token, account: session.account }),

@@ -1,21 +1,21 @@
-import { API_URL, network } from "@/lib/config";
+import { API_BASE, network } from "@/lib/config";
 
 export const metadata = { title: "Docs" };
 
 export default function DocsPage() {
-  const curlContracts = `curl "${API_URL}/contracts?limit=20"`;
-  const curlEvents = `curl "${API_URL}/events?contract_id=${network.contracts.counter}&limit=10"`;
-  const curlEvent = `curl "${API_URL}/events/<event-id>"`;
-  const challenge = `curl -X POST "${API_URL}/auth/challenge" \\
+  const curlContracts = `curl "${API_BASE}/contracts"`;
+  const curlEvents = `curl "${API_BASE}/events?contractId=${network.contracts.counter}&limit=10"`;
+  const curlEvent = `curl "${API_BASE}/events/<event-id>"`;
+  const challenge = `curl -X POST "${API_BASE}/auth/challenge" \\
   -H "content-type: application/json" \\
   -d '{"account":"G..."}'`;
-  const verify = `curl -X POST "${API_URL}/auth/verify" \\
+  const verify = `curl -X POST "${API_BASE}/auth/verify" \\
   -H "content-type: application/json" \\
-  -d '{"transaction":"<signed-challenge-xdr>"}'`;
-  const webhookCreate = `curl -X POST "${API_URL}/webhooks" \\
+  -d '{"account":"G...","transaction":"<signed-challenge-xdr>"}'`;
+  const webhookCreate = `curl -X POST "${API_BASE}/webhooks" \\
   -H "authorization: Bearer $TOKEN" \\
   -H "content-type: application/json" \\
-  -d '{"contract_id":"${network.contracts.counter}","event_name":"increment","url":"https://example.com/hook"}'`;
+  -d '{"contractId":"${network.contracts.counter}","eventName":"increment","url":"https://example.com/hook"}'`;
 
   const sdkUsage = `import { Contract, rpc, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 
@@ -53,7 +53,7 @@ while (status.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
           The web app talks to the same REST API documented here.
         </p>
         <p className="mt-2 text-xs text-white/40">
-          API base URL: <span className="font-mono text-white/70">{API_URL}</span> · network{" "}
+          API base URL: <span className="font-mono text-white/70">{API_BASE}</span> · network{" "}
           <span className="font-mono text-white/70">{network.label}</span> · RPC{" "}
           <span className="font-mono text-white/70">{network.rpcUrl}</span>
         </p>

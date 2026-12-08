@@ -223,25 +223,25 @@ has no timeout and TanStack Query retries blindly.
 
 ---
 
-### 15. Paginate the registered-contracts list
+### 15. Paginate the event stream
 
-**Context.** `GET /contracts` and `/events` return a cursor but the home page loads only
-the first page, so older contracts are unreachable.
+**Context.** `GET /events` returns a cursor but the contract page loads only the first
+page, so older events are unreachable.
 
 **Acceptance criteria**
-- [ ] "Load more" appends the next page using `next_cursor`.
-- [ ] The button is hidden when there is no cursor and shows a loading state.
+- [ ] "Load more" appends the next page using `nextCursor`.
+- [ ] The button is hidden when `hasMore` is false and shows a loading state.
 - [ ] Newest-first ordering is preserved.
 
-**Files:** `src/app/page.tsx`, `src/components/contract-list.tsx`, `src/lib/api.ts`
+**Files:** `src/app/contracts/[id]/page.tsx`, `src/components/event-list.tsx`, `src/lib/api.ts`
 **Complexity:** Medium
 
 ---
 
 ### 16. Event filters (name, topic, ledger range)
 
-**Context.** The contract page streams all events. The API already supports `name`,
-`topic`, `start_ledger` and `end_ledger` filters that the UI does not expose.
+**Context.** The contract page streams all events. The API already supports `eventName`,
+`topic`, `ledgerFrom` and `ledgerTo` filters that the UI does not expose.
 
 **Acceptance criteria**
 - [ ] A filter bar lets users set event name, topic substring and a ledger range.

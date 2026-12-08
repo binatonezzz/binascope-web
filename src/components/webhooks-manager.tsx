@@ -9,7 +9,7 @@ import { Card, EmptyState, ErrorState, LoadingState } from "@/components/states"
 import { TransactionStatus, type TxStatus } from "@/components/tx-status";
 import { formatTimestamp, truncateMiddle } from "@/lib/format";
 
-const EMPTY: CreateWebhookInput = { contract_id: "", event_name: "", url: "", secret: "" };
+const EMPTY: CreateWebhookInput = { contractId: "", eventName: "", url: "" };
 
 export function WebhooksManager() {
   const { address } = useWallet();
@@ -88,7 +88,7 @@ function AuthenticatedView({ token }: { token: string }) {
   });
 
   function submit() {
-    if (!/^C[A-Z2-7]{55}$/.test(form.contract_id)) {
+    if (!/^C[A-Z2-7]{55}$/.test(form.contractId)) {
       setValidationError("Enter a valid contract id (C…).");
       return;
     }
@@ -98,10 +98,9 @@ function AuthenticatedView({ token }: { token: string }) {
     }
     setValidationError(null);
     createMutation.mutate({
-      contract_id: form.contract_id,
+      contractId: form.contractId,
       url: form.url,
-      ...(form.event_name ? { event_name: form.event_name } : {}),
-      ...(form.secret ? { secret: form.secret } : {}),
+      ...(form.eventName ? { eventName: form.eventName } : {}),
     });
   }
 
@@ -115,8 +114,8 @@ function AuthenticatedView({ token }: { token: string }) {
             <input
               id="wh-contract"
               className="input font-mono text-xs"
-              value={form.contract_id}
-              onChange={(event) => setForm({ ...form, contract_id: event.target.value })}
+              value={form.contractId}
+              onChange={(event) => setForm({ ...form, contractId: event.target.value })}
               placeholder="C…"
               spellCheck={false}
             />
@@ -125,8 +124,8 @@ function AuthenticatedView({ token }: { token: string }) {
             <input
               id="wh-event"
               className="input"
-              value={form.event_name}
-              onChange={(event) => setForm({ ...form, event_name: event.target.value })}
+              value={form.eventName}
+              onChange={(event) => setForm({ ...form, eventName: event.target.value })}
               placeholder="transfer"
             />
           </Field>
@@ -137,15 +136,6 @@ function AuthenticatedView({ token }: { token: string }) {
               value={form.url}
               onChange={(event) => setForm({ ...form, url: event.target.value })}
               placeholder="https://example.com/webhook"
-            />
-          </Field>
-          <Field label="Signing secret (optional)" htmlFor="wh-secret">
-            <input
-              id="wh-secret"
-              className="input"
-              value={form.secret}
-              onChange={(event) => setForm({ ...form, secret: event.target.value })}
-              placeholder="shared secret"
             />
           </Field>
         </div>
@@ -236,6 +226,11 @@ function WebhookItem({
             <span className="break-all">{webhook.url}</span>
           </p>
           <p className="mt-1 text-xs text-white/40">created {formatTimestamp(webhook.createdAt)}</p>
+          {webhook.secret ? (
+            <p className="mt-1 break-all font-mono text-xs text-white/40">
+              signing secret: <span className="text-white/70">{webhook.secret}</span>
+            </p>
+          ) : null}
         </div>
         <div className="flex items-center gap-2">
           <button

@@ -7,7 +7,7 @@
  * decoded `topics`/`data` payloads) are intentionally typed as `unknown`.
  */
 import { z } from "zod";
-import { API_URL, DEFAULT_PAGE_SIZE } from "@/lib/config";
+import { API_BASE, DEFAULT_PAGE_SIZE } from "@/lib/config";
 
 /* -------------------------------------------------------------------------- */
 /* Schemas                                                                     */
@@ -15,11 +15,18 @@ import { API_URL, DEFAULT_PAGE_SIZE } from "@/lib/config";
 
 export const HealthSchema = z.object({
   status: z.string(),
-  db: z.union([z.string(), z.boolean()]),
-  indexer: z.union([z.string(), z.boolean()]),
-  latest_ledger: z.number(),
+  database: z.string(),
+  uptimeSeconds: z.number(),
+  timestamp: z.string(),
 });
 export type Health = z.infer<typeof HealthSchema>;
+
+export const ContractStatsSchema = z.object({
+  eventCount: z.number(),
+  latestLedger: z.number().nullable(),
+  eventNames: z.array(z.object({ eventName: z.string(), count: z.number() })),
+});
+export type ContractStats = z.infer<typeof ContractStatsSchema>;
 
 export const ContractSchema = z.object({
   id: z.string(),
@@ -32,6 +39,8 @@ export const ContractSchema = z.object({
   updatedAtLedger: z.number(),
   active: z.boolean(),
   entryId: z.number(),
+  /** Only present on the contract detail response. */
+  stats: ContractStatsSchema.optional(),
 });
 export type Contract = z.infer<typeof ContractSchema>;
 
@@ -81,7 +90,8 @@ export type Delivery = z.infer<typeof DeliverySchema>;
 
 export const ChallengeSchema = z.object({
   transaction: z.string(),
-  network_passphrase: z.string(),
+  networkPassphrase: z.string().optional(),
+  expiresAt: z.string().optional(),
 });
 export type Challenge = z.infer<typeof ChallengeSchema>;
 
@@ -91,18 +101,19 @@ export const VerifySchema = z.object({
 });
 export type AuthSession = z.infer<typeof VerifySchema>;
 
-const listSchema = <T extends z.ZodTypeAny>(item: T) =>
+const pageSchema = <T extends z.ZodTypeAny>(item: T) =>
   z.object({
     data: z.array(item),
-    next_cursor: z.string().nullable().optional(),
+    nextCursor: z.string().nullable(),
+    hasMore: z.boolean(),
   });
 
-export const ContractListSchema = listSchema(ContractSchema);
-export const EventListSchema = listSchema(EventSchema);
+export const EventPageSchema = pageSchema(EventSchema);
 
 export interface Page<T> {
   data: T[];
-  next_cursor?: string | null;
+  nextCursor: string | null;
+  hasMore: boolean;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -140,7 +151,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, options: RequestOp
 
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -148,7 +159,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, options: RequestOp
     });
   } catch (cause) {
     throw new ApiError(
-      `Could not reach the SorobanScope API at ${API_URL}.`,
+      `Could not reach the SorobanScope API at ${API_BASE}.`,
       0,
       cause instanceof Error ? cause.message : cause,
     );
@@ -209,21 +220,12 @@ export function getHealth(signal?: AbortSignal): Promise<Health> {
   return request("/health", HealthSchema, { signal });
 }
 
-export interface ContractQuery {
-  query?: string;
-  cursor?: string | null;
-  limit?: number;
-}
-
-export function getContracts(
-  { query, cursor, limit = DEFAULT_PAGE_SIZE }: ContractQuery = {},
-  signal?: AbortSignal,
-): Promise<Page<Contract>> {
-  return request(
-    `/contracts${buildQuery({ query, cursor: cursor ?? undefined, limit })}`,
-    ContractListSchema,
-    { signal },
-  );
+/**
+ * List every registered contract. The API reconciles the whole registry on each
+ * indexer refresh and returns it in one response, so this is not paginated.
+ */
+export function getContracts(signal?: AbortSignal): Promise<Contract[]> {
+  return request("/contracts", z.array(ContractSchema), { signal });
 }
 
 export function getContract(contractId: string, signal?: AbortSignal): Promise<Contract> {
@@ -231,11 +233,12 @@ export function getContract(contractId: string, signal?: AbortSignal): Promise<C
 }
 
 export interface EventQuery {
-  contract_id?: string;
-  name?: string;
-  start_ledger?: number;
-  end_ledger?: number;
+  contractId?: string;
+  eventName?: string;
+  ledgerFrom?: number;
+  ledgerTo?: number;
   topic?: string;
+  order?: "asc" | "desc";
   cursor?: string | null;
   limit?: number;
 }
@@ -246,7 +249,7 @@ export function getEvents(
 ): Promise<Page<Event>> {
   return request(
     `/events${buildQuery({ ...filters, cursor: cursor ?? undefined, limit })}`,
-    EventListSchema,
+    EventPageSchema,
     { signal },
   );
 }
@@ -260,10 +263,10 @@ export function getWebhooks(token: string, signal?: AbortSignal): Promise<Webhoo
 }
 
 export interface CreateWebhookInput {
-  contract_id: string;
-  event_name?: string;
+  contractId: string;
+  /** Omit to receive every event for the contract. */
+  eventName?: string;
   url: string;
-  secret?: string;
 }
 
 export function createWebhook(
@@ -301,10 +304,14 @@ export function authChallenge(account: string, signal?: AbortSignal): Promise<Ch
   });
 }
 
-export function authVerify(transaction: string, signal?: AbortSignal): Promise<AuthSession> {
+export function authVerify(
+  account: string,
+  transaction: string,
+  signal?: AbortSignal,
+): Promise<AuthSession> {
   return request("/auth/verify", VerifySchema, {
     method: "POST",
-    body: { transaction },
+    body: { account, transaction },
     signal,
   });
 }
